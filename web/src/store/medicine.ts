@@ -137,7 +137,7 @@ export const useMedicineStore = create<MedicineState>()(
     }),
     {
       name: 'medicine-store',
-      version: 2, 
+      version: 1, 
       partialize: (state) => ({ records: state.records }),
     }
   )
