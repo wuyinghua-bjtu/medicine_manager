@@ -13,7 +13,7 @@ type ARecord = {
 type BRecord = {
   morning: boolean
   noon: boolean
-  evening: boolean // Keep evening in type for compatibility, but won't be used for new schedule
+  evening: boolean 
 }
 
 export type DayRecord = {
@@ -21,9 +21,18 @@ export type DayRecord = {
   B?: BRecord
 }
 
+export type MedConfig = {
+  name: string
+  morning: number // A doesn't use morning, but for consistency we can keep structure or just make it optional. Let's make it consistent for B.
+  noon: number
+  evening: number
+  unit: string
+  note?: string
+}
+
 type RequiredForDay = {
-  A: { noon: number; evening: number; note?: string }
-  B: { morning: number; noon: number; evening: number; note?: string }
+  A: MedConfig
+  B: MedConfig
   total: number
 }
 
@@ -39,6 +48,8 @@ type MedicineState = {
 function todayISO() {
   return dayjs().format('YYYY-MM-DD')
 }
+
+const CHANGE_DATE_B = '2026-02-05'
 
 export const useMedicineStore = create<MedicineState>()(
   persist(
@@ -71,10 +82,41 @@ export const useMedicineStore = create<MedicineState>()(
         set({ records })
       },
       getRequiredForDay: (isoDate) => {
-        // Eva: 每天2次 中晚 每餐吃一颗 => total 2
-        // Carvedilol: 每天2次 早中 每餐吃半颗 => total 1
-        const A = { noon: 1, evening: 1, note: '每天2次（中+晚），每次1颗' }
-        const B = { morning: 0.5, noon: 0.5, evening: 0, note: '每天2次（早+中），每次半颗' }
+        const date = isoDate ?? get().selectedDate
+        
+        // Eva: Always same for now (based on recent change)
+        const A: MedConfig = { 
+          name: 'eva',
+          morning: 0,
+          noon: 1, 
+          evening: 1, 
+          unit: '颗',
+          note: '每天2次（中+晚），每次1颗' 
+        }
+
+        // Carvedilol vs Niacinamide logic
+        const isOldB = dayjs(date).isBefore(CHANGE_DATE_B, 'day')
+        let B: MedConfig
+        if (isOldB) {
+            B = {
+                name: '烟酰胺',
+                morning: 4,
+                noon: 4,
+                evening: 4,
+                unit: '颗',
+                note: '每次4颗，每天3次'
+            }
+        } else {
+            B = {
+                name: '卡维地洛片',
+                morning: 0.5,
+                noon: 0.5,
+                evening: 0,
+                unit: '颗',
+                note: '每天2次（早+中），每次半颗'
+            }
+        }
+        
         const total = (A.noon + A.evening) + (B.morning + B.noon + B.evening)
         return { A, B, total }
       },
@@ -82,16 +124,20 @@ export const useMedicineStore = create<MedicineState>()(
         const date = isoDate ?? get().selectedDate
         const rec = get().records[date]
         if (!rec) return 0
+        
+        const { A: reqA, B: reqB } = get().getRequiredForDay(date)
+
         let sum = 0
-        if (rec.A) sum += (rec.A.noon ? 1 : 0) + (rec.A.evening ? 1 : 0)
-        // B is 0.5 per dose
-        if (rec.B) sum += (rec.B.morning ? 0.5 : 0) + (rec.B.noon ? 0.5 : 0)
+        if (rec.A) sum += (rec.A.noon ? reqA.noon : 0) + (rec.A.evening ? reqA.evening : 0)
+        
+        if (rec.B) sum += (rec.B.morning ? reqB.morning : 0) + (rec.B.noon ? reqB.noon : 0) + (rec.B.evening ? reqB.evening : 0)
+        
         return sum
       },
     }),
     {
       name: 'medicine-store',
-      version: 2, // Bump version to clear potential old incompatible state if any, though types are compatible-ish
+      version: 2, 
       partialize: (state) => ({ records: state.records }),
     }
   )

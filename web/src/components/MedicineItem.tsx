@@ -17,17 +17,17 @@ export default function MedicineItem({ med }: Props) {
 
   if (med === 'A') {
     const aRec = rec?.A ?? { noon: false, evening: false }
-    const needNote = required.A.note
+    const config = required.A
 
     return (
-      <Card className={styles.card} title={<div>eva {needNote && <Tag color='primary' fill='outline'>{needNote}</Tag>}</div>}>
+      <Card className={styles.card} title={<div>{config.name} {config.note && <Tag color='primary' fill='outline'>{config.note}</Tag>}</div>}>
         <div className={styles.row}>
           <Space>
             <Button color={aRec.noon ? 'success' : 'primary'} onClick={() => toggle('A', 'noon')}>
-              中午 {aRec.noon ? '已吃' : '未吃'}
+              中午 {aRec.noon ? `已吃` : `未吃`}
             </Button>
             <Button color={aRec.evening ? 'success' : 'primary'} onClick={() => toggle('A', 'evening')}>
-              晚上 {aRec.evening ? '已吃' : '未吃'}
+              晚上 {aRec.evening ? `已吃` : `未吃`}
             </Button>
           </Space>
         </div>
@@ -36,17 +36,27 @@ export default function MedicineItem({ med }: Props) {
   }
 
   const bRec = rec?.B ?? { morning: false, noon: false, evening: false }
-  const bNote = required.B.note
+  const config = required.B
+
   return (
-    <Card className={styles.card} title={<div>卡维地洛片 {bNote && <Tag color='primary' fill='outline'>{bNote}</Tag>}</div>}>
+    <Card className={styles.card} title={<div>{config.name} {config.note && <Tag color='primary' fill='outline'>{config.note}</Tag>}</div>}>
       <div className={styles.row}>
         <Space wrap>
-          <Button color={bRec.morning ? 'success' : 'primary'} onClick={() => toggle('B', 'morning')}>
-            早上 {bRec.morning ? '已吃 0.5颗' : '未吃 0.5颗'}
-          </Button>
-          <Button color={bRec.noon ? 'success' : 'primary'} onClick={() => toggle('B', 'noon')}>
-            中午 {bRec.noon ? '已吃 0.5颗' : '未吃 0.5颗'}
-          </Button>
+          {config.morning > 0 && (
+            <Button color={bRec.morning ? 'success' : 'primary'} onClick={() => toggle('B', 'morning')}>
+              早上 {bRec.morning ? `已吃 ${config.morning}${config.unit}` : `未吃 ${config.morning}${config.unit}`}
+            </Button>
+          )}
+          {config.noon > 0 && (
+            <Button color={bRec.noon ? 'success' : 'primary'} onClick={() => toggle('B', 'noon')}>
+              中午 {bRec.noon ? `已吃 ${config.noon}${config.unit}` : `未吃 ${config.noon}${config.unit}`}
+            </Button>
+          )}
+          {config.evening > 0 && (
+            <Button color={bRec.evening ? 'success' : 'primary'} onClick={() => toggle('B', 'evening')}>
+              晚上 {bRec.evening ? `已吃 ${config.evening}${config.unit}` : `未吃 ${config.evening}${config.unit}`}
+            </Button>
+          )}
         </Space>
       </div>
     </Card>
